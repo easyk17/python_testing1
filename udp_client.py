@@ -1,18 +1,45 @@
 import socket
-import threading
+import threading    
 
-client = socket.socket(socket.AF_INET, socket.SOCK_DGRAM)
-client.bind(("localhost", 12101))
+class UDPClient:
+    def __init__(self, host="localhost", target_port=12100):
+        self.client = socket.socket(socket.AF_INET, socket.SOCK_DGRAM)
+        self.target = (host, target_port)
+        self.running = True
 
-def receive():
-    while True:
-        data, address = client.recvfrom(1024)
-        print("Message aaya: ", data.decode())
+    def _sum(self,value1 =3,value2 = 5):
+        print(value1 + value2) 
 
-def send():
-    while True:
-        msg = input()
-        client.sendto(msg.encode(), ("localhost", 12100))
+    def receive(self):
+        while self.running:
+            try:
+                data, address = self.client.recvfrom(1024)
+                print("\nMessage aaya:", data.decode(), address)
+            except:
+                break
 
-threading.Thread(target=receive, daemon=True).start()
-send()
+    def send(self):
+        while self.running:
+            try:
+                msg = input()
+                if msg.lower() == "exit":
+                    self.stop()
+                    break
+                self.client.sendto(msg.encode(), self.target)
+            except:
+                break
+
+    def start(self):
+        self.recv_thread = threading.Thread(target=self.receive,name="receiveThread", daemon=True)
+        self.send_thread = threading.Thread(target=self.send, daemon=True)
+
+        self.recv_thread.start()
+        self.send_thread.start()
+
+    def stop(self):
+        self.running = False
+        try:
+            self.client.close()
+        except:
+            pass
+        print("Client stopped and socket closed")
